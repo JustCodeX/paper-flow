@@ -1,0 +1,6 @@
+.DS_Store
+__pycache__/
+*.pdf
+*.mp3
+*.m4a
+paper-flow.json
