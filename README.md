@@ -38,6 +38,9 @@ Leseliste und die Kontextdatei an. Die Kontextdatei beschreibt dein Vorhaben auf
 - Die Audios sind KI-generiert und können Fehler enthalten. Vor dem Zitieren im Paper nachsehen.
 - Alles Hochgeladene liegt bei Google: keine vertraulichen Daten in die Kontextdatei.
 
+Zum Schreiben danach passt [schreibstil](https://github.com/JustCodeX/schreibstil): Es prüft Texte gegen
+deinen eigenen Ton.
+
 ## Lizenz
 
 [MIT](LICENSE)
