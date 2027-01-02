@@ -1,61 +1,61 @@
 ---
 name: paper-flow
-description: Fachartikel erschließen - Paper herunterladen und in die Leseliste eintragen, Audio-Prompts für NotebookLM (Gemini Notebook) schreiben, Lesenotizen eintragen und dem eigenen Paper zuordnen. Verwenden bei /paper-flow, "Prompt für Maynez 2020", "lad das Paper und trag es ein", "Notizen zu FRANK" oder wenn mehrere Paper nacheinander für Audios genannt werden.
+description: Work through research papers - download a paper and add it to the reading list, write audio prompts for NotebookLM (Gemini Notebook), record reading notes and map them to the user's own paper. Use for /paper-flow, "prompt for Maynez 2020", "fetch this paper and add it", "notes on FRANK", or when the user names several papers in a row for audio.
 ---
 
 # paper-flow
 
-Die Person hört Paper als Audio, statt sie am Stück zu lesen, und macht dabei eigene Notizen.
-Antworte in ihrer Sprache. Nennt sie nur ein Paper, mach Schritt 2; fehlt das PDF, vorher Schritt 1.
+The user listens to papers as audio instead of reading them in one go, and takes their own notes
+meanwhile. Answer in their language. If they only name a paper, do step 2; if the PDF is missing, step 1 first.
 
-`SKILL` steht unten für den Ordner dieser Datei. Alle Befehle laufen im Projekt der Person. Das
-Skript sucht `paper-flow.json` vom aktuellen Ordner aufwärts; Pfade darin gelten ab dieser Datei.
+`SKILL` stands for the folder of this file. All commands run in the user's project. The script
+looks for `paper-flow.json` from the current folder upwards; paths in it are relative to that file.
 
-## 0. Einrichten
+## 0. Set up
 
-`python3 SKILL/scripts/paper.py einrichten` legt Konfig, Leseliste und Kontextdatei an und
-überschreibt nichts. Gibt es schon einen Literaturordner oder eine Leseliste, trag deren Pfade in
-`paper-flow.json` ein. Hilf dann beim Ausfüllen der Kontextdatei, am besten aus einem Exposé. Sie
-wird zu Google hochgeladen: keine Namen Dritter, keine vertraulichen Daten, keine
-unveröffentlichten Ergebnisse, außer die Person will das ausdrücklich.
+`python3 SKILL/scripts/paper.py setup` creates the config, reading list and context file and overwrites
+nothing. If there already is a literature folder or reading list, enter their paths in
+`paper-flow.json`. Then help fill in the context file, ideally from a proposal. It is uploaded to
+Google: no names of third parties, no confidential data, no unpublished results, unless the
+user explicitly wants that.
 
-## 1. Holen und eintragen
+## 1. Fetch and add
 
-1. Prüfe, ob das Paper schon im Literaturordner oder in der Leseliste steht.
-2. Suche die veröffentlichte Fassung (ACL Anthology, Proceedings), arXiv nur ersatzweise. Belege
-   Autor, Jahr, Titel und Ort an der Quelle, nie aus dem Gedächtnis.
-3. `python3 SKILL/scripts/paper.py laden URL Autor_Jahr_Kurztitel`, bei Preprints mit `_arXiv` am Ende.
-   Verweigert die Seite den Abruf, nenne den Link zum Selbstladen. Keine Schranken umgehen.
-4. `python3 SKILL/scripts/paper.py eintragen DATEI.pdf "Autor Jahr, Kurztitel" --notiz "Wozu: …"`,
-   mit `--abschnitt "ÜBERSCHRIFT"` für einen bestimmten Abschnitt. Hast du das Paper selbst
-   gefunden, setz `--ki`: Die Herkunft kann für eine KI-Erklärung wichtig sein.
+1. Check whether the paper is already in the literature folder or the reading list.
+2. Look for the published version (ACL Anthology, proceedings), arXiv only as a fallback. Verify
+   author, year, title and venue at the source, never from memory.
+3. `python3 SKILL/scripts/paper.py fetch URL Author_Year_ShortTitle`, with `_arXiv` at the end for preprints.
+   If the site refuses the download, give the user the link. Do not bypass any barriers.
+4. `python3 SKILL/scripts/paper.py add FILE.pdf "Author Year, short title" --note "Why: …"`,
+   with `--section "HEADING"` for a specific section. If you found the paper yourself, set `--ai`:
+   the origin can matter for an AI disclosure.
 
-## 2. Audio-Prompt
+## 2. Audio prompt
 
-1. `python3 SKILL/scripts/paper.py text DATEI.pdf` gibt den Text aus. Lies das **ganze** Paper mit
-   Anhang; lange Texte in Teilen. Der Prompt nennt echte Abschnitts- und Tabellennummern, also
-   prüfe jede am Text.
-2. Lies die Kontextdatei.
-3. Schreib zwei Fassungen nach `vorlagen/prompt.md`: A höchstens 1.024, B höchstens 420 Zeichen.
-4. Speichere beide in den Prompt-Ordner als `<PDF-Name>_A.txt` und `<PDF-Name>_B.txt` und miss
-   mit `python3 SKILL/scripts/paper.py zeichen DATEI…`. Zu lang heißt kürzen und neu messen.
-5. Zeig beide als Codeblock mit Zeichenzahl. Darunter „Worauf du achten kannst“: drei bis fünf
-   Punkte, was für das Vorhaben wichtig ist, wo das Paper Lücken hat, welche Zahl man leicht falsch
-   versteht. Fehlt im Paper etwas Übliches, etwa ein Limitationen-Abschnitt, sag das.
+1. `python3 SKILL/scripts/paper.py text FILE.pdf` prints the text. Read the **whole** paper with its
+   appendix, long texts in parts. The prompt names real section and table numbers, so check
+   each one against the text.
+2. Read the context file.
+3. Write two versions following `templates/prompt.md`: A at most 1,024, B at most 420 characters.
+4. Save both in the prompts folder as `<PDF name>_A.txt` and `<PDF name>_B.txt` and measure them
+   with `python3 SKILL/scripts/paper.py count FILE…`. Too long means shorten and measure again.
+5. Show both as code blocks with their character count. Below that, "What to listen for": three to five
+   points on what matters for the project, where the paper has gaps, and which number is easy to
+   misread. If something usual is missing, such as a limitations section, say so.
 
-Das Audio erstellt die Person selbst in NotebookLM: PDF und Kontextdatei als Quellen, Prompt A in
-die Anpassung der Audio-Zusammenfassung, B nur, wenn A nicht hineinpasst.
+The user creates the audio themselves in NotebookLM: PDF and context file as sources, prompt A in
+the customisation of the audio overview, B only if A does not fit.
 
-## 3. Notizen eintragen
+## 3. Record notes
 
-Trag die Notizen als Unterpunkte beim Paper in der Leseliste ein, **im Wortlaut**: nicht glätten,
-nicht korrigieren, nichts ergänzen. Es sind ihre Gedanken und später Material für den eigenen Text.
-Widerspricht eine Notiz dem Paper, sag es in der Antwort mit Fundstelle und lass die Notiz stehen.
-Abhaken nur, wenn die Person das Paper als fertig bezeichnet.
+Add the notes as sub-items under the paper in the reading list, **word for word**: no polishing, no
+correcting, no additions. They are the user's thoughts and later material for their own text.
+If a note contradicts the paper, say so in your answer with the location and leave the note as it is.
+Only tick off a paper when the user says it is done.
 
-## 4. Einordnen
+## 4. Map to the own paper
 
-Lies die Notizen und die Gliederung des eigenen Papers (`geruest` in der Konfig, falls gesetzt).
-Liefere je Abschnitt: welche Notiz hineingehört, welches Paper sie belegt, was noch fehlt. Prüfe
-Belege am PDF. Schreib keine Absätze für das Paper, außer die Person bittet darum. Änderungen am
-Gerüst erst nach ihrem Ja.
+Read the notes and the outline of the user's own paper (`outline` in the config, if set).
+Deliver per section: which note belongs there, which paper supports it, what is still missing. Check
+evidence against the PDF. Do not write paragraphs for the paper unless asked. Change the outline
+only after a yes.

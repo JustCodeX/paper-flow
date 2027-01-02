@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""Werkzeug zum Skill paper-flow, nur Standardbibliothek (für PDFs zusätzlich pdftotext).
+"""Tool for the paper-flow skill, standard library only (plus pdftotext for PDFs).
 
-  paper.py einrichten
-  paper.py laden URL Autor_Jahr_Kurztitel
-  paper.py eintragen DATEI.pdf "Titel" [--notiz TEXT] [--abschnitt NAME] [--ki]
-  paper.py text DATEI.pdf
-  paper.py zeichen DATEI...      Name endet auf _A: höchstens 1024, _B: höchstens 420
+  paper.py setup
+  paper.py fetch URL Author_Year_ShortTitle
+  paper.py add FILE.pdf "Title" [--note TEXT] [--section NAME] [--ai]
+  paper.py text FILE.pdf
+  paper.py count FILE...         name ends in _A: at most 1024, _B: at most 420
 """
 import argparse
 import json
@@ -17,174 +17,174 @@ import textwrap
 import urllib.error
 import urllib.request
 
-HIER = pathlib.Path(__file__).resolve().parent
-KONFIG = "paper-flow.json"
-STANDARD = {
-    "literatur": "literatur",
-    "leseliste": "literatur/leseliste.md",
-    "kontext": "literatur/kontext.md",
-    "prompts": "literatur/prompts",
-    "geruest": "",
+HERE = pathlib.Path(__file__).resolve().parent
+CONFIG = "paper-flow.json"
+DEFAULTS = {
+    "literature": "literature",
+    "reading_list": "literature/reading-list.md",
+    "context": "literature/context.md",
+    "prompts": "literature/prompts",
+    "outline": "",
 }
-GRENZEN = {"_A": 1024, "_B": 420}
+LIMITS = {"_A": 1024, "_B": 420}
 MAX_BYTES = 100 * 1024 * 1024
 
 
-def ende(text):
-    sys.exit("Fehler: " + text)
+def fail(text):
+    sys.exit("Error: " + text)
 
 
-def konfig():
-    for ordner in [pathlib.Path.cwd(), *pathlib.Path.cwd().parents]:
-        datei = ordner / KONFIG
-        if datei.is_file():
-            werte = {**STANDARD, **json.loads(datei.read_text(encoding="utf-8"))}
-            return ordner, werte
-    ende(f"keine {KONFIG} gefunden, zuerst im Projektordner: paper.py einrichten")
+def config():
+    for folder in [pathlib.Path.cwd(), *pathlib.Path.cwd().parents]:
+        file = folder / CONFIG
+        if file.is_file():
+            values = {**DEFAULTS, **json.loads(file.read_text(encoding="utf-8"))}
+            return folder, values
+    fail(f"no {CONFIG} found, first run in the project folder: paper.py setup")
 
 
-def einrichten(_):
-    wurzel = pathlib.Path.cwd()
-    datei = wurzel / KONFIG
-    if not datei.exists():
-        datei.write_text(json.dumps(STANDARD, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        print("angelegt:", KONFIG)
-    _, k = konfig()
-    (wurzel / k["literatur"]).mkdir(parents=True, exist_ok=True)
-    (wurzel / k["prompts"]).mkdir(parents=True, exist_ok=True)
-    for name, inhalt in (
-        ("leseliste", "LESELISTE\n"),
-        ("kontext", (HIER.parent / "vorlagen" / "kontext.md").read_text(encoding="utf-8")),
+def setup(_):
+    root = pathlib.Path.cwd()
+    file = root / CONFIG
+    if not file.exists():
+        file.write_text(json.dumps(DEFAULTS, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print("created:", CONFIG)
+    _, k = config()
+    (root / k["literature"]).mkdir(parents=True, exist_ok=True)
+    (root / k["prompts"]).mkdir(parents=True, exist_ok=True)
+    for name, content in (
+        ("reading_list", "READING LIST\n"),
+        ("context", (HERE.parent / "templates" / "context.md").read_text(encoding="utf-8")),
     ):
-        ziel = wurzel / k[name]
-        if not ziel.exists():
-            ziel.parent.mkdir(parents=True, exist_ok=True)
-            ziel.write_text(inhalt, encoding="utf-8")
-            print("angelegt:", k[name])
+        target = root / k[name]
+        if not target.exists():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(content, encoding="utf-8")
+            print("created:", k[name])
 
 
-def laden(a):
-    wurzel, k = konfig()
+def fetch(a):
+    root, k = config()
     if not re.fullmatch(r"[\w.\-]+", a.name) or a.name.startswith("."):
-        ende("Name nur aus Buchstaben, Ziffern, _ - und Punkt, z. B. Maynez_2020_Faithfulness")
+        fail("use only letters, digits, _ - and dots in the name, e.g. Maynez_2020_Faithfulness")
     url = re.sub(r"^https?://arxiv\.org/abs/", "https://arxiv.org/pdf/", a.url)
     if re.fullmatch(r"https?://aclanthology\.org/[\w.\-]+?/?", url) and not url.endswith(".pdf"):
         url = url.rstrip("/") + ".pdf"
     if not url.startswith(("https://", "http://")):
-        ende("nur http(s)-Adressen")
-    ziel = wurzel / k["literatur"] / (re.sub(r"\.pdf$", "", a.name) + ".pdf")
-    if ziel.exists():
-        ende(f"gibt es schon: {ziel.relative_to(wurzel)}")
-    anfrage = urllib.request.Request(url, headers={"User-Agent": "paper-flow"})
+        fail("only http(s) addresses")
+    target = root / k["literature"] / (re.sub(r"\.pdf$", "", a.name) + ".pdf")
+    if target.exists():
+        fail(f"already exists: {target.relative_to(root)}")
+    request = urllib.request.Request(url, headers={"User-Agent": "paper-flow"})
     try:
-        with urllib.request.urlopen(anfrage, timeout=60) as antwort:
-            daten = antwort.read(MAX_BYTES + 1)
+        with urllib.request.urlopen(request, timeout=60) as response:
+            data = response.read(MAX_BYTES + 1)
     except (urllib.error.URLError, OSError) as e:
-        ende(f"Abruf gescheitert ({e}), bitte im Browser laden: {url}")
-    if len(daten) > MAX_BYTES:
-        ende("Datei größer als 100 MB")
-    if b"%PDF" not in daten[:1024]:
-        ende(f"kein PDF, bitte im Browser laden: {url}")
-    ziel.parent.mkdir(parents=True, exist_ok=True)
-    ziel.write_bytes(daten)
-    print(f"geladen: {ziel.relative_to(wurzel)} ({len(daten) // 1024} KB)")
+        fail(f"download failed ({e}), please load it in the browser: {url}")
+    if len(data) > MAX_BYTES:
+        fail("file is larger than 100 MB")
+    if b"%PDF" not in data[:1024]:
+        fail(f"not a PDF, please load it in the browser: {url}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_bytes(data)
+    print(f"downloaded: {target.relative_to(root)} ({len(data) // 1024} KB)")
 
 
-def pdf_pfad(name):
-    wurzel, k = konfig()
+def pdf_path(name):
+    root, k = config()
     if pathlib.Path(name).is_file():
         return pathlib.Path(name).resolve()
-    treffer = sorted((wurzel / k["literatur"]).rglob(pathlib.Path(name).name))
-    if len(treffer) != 1:
-        ende(f"{len(treffer)} Treffer für {name} unter {k['literatur']}")
-    return treffer[0]
+    matches = sorted((root / k["literature"]).rglob(pathlib.Path(name).name))
+    if len(matches) != 1:
+        fail(f"{len(matches)} matches for {name} under {k['literature']}")
+    return matches[0]
 
 
-def umbrechen(text, erste):
-    return textwrap.wrap(text, 92, initial_indent=erste, subsequent_indent="      " if erste == "- [ ] " else "        ",
+def wrap(text, first):
+    return textwrap.wrap(text, 92, initial_indent=first, subsequent_indent="      " if first == "- [ ] " else "        ",
                          break_long_words=False, break_on_hyphens=False)
 
 
-def eintragen(a):
-    wurzel, k = konfig()
-    liste = wurzel / k["leseliste"]
-    pdf = pdf_pfad(a.datei)
+def add(a):
+    root, k = config()
+    list_file = root / k["reading_list"]
+    pdf = pdf_path(a.file)
     try:
-        link = pdf.relative_to(wurzel)
+        link = pdf.relative_to(root)
     except ValueError:
-        ende("das PDF liegt außerhalb des Projektordners")
-    alt = liste.read_text(encoding="utf-8")
-    if pdf.name in re.sub(r"\s+", " ", alt):
-        ende(f"{pdf.name} steht schon in der Leseliste")
-    titel = a.titel + (" (KI)" if a.ki else "")
-    neu = umbrechen(f"[{titel}]({link})", "- [ ] ")
-    if a.notiz:
-        neu += umbrechen(a.notiz, "      - ")
-    zeilen = alt.rstrip("\n").split("\n")
-    if a.abschnitt:
-        # Überschriften sind Zeilen ohne Einrückung, die kein Punkt sind.
-        koepfe = [i for i, z in enumerate(zeilen) if z.strip() and not z.startswith((" ", "- "))]
-        start = [i for i in koepfe if a.abschnitt.lower() in zeilen[i].lower()]
+        fail("the PDF is outside the project folder")
+    old = list_file.read_text(encoding="utf-8")
+    if pdf.name in re.sub(r"\s+", " ", old):
+        fail(f"{pdf.name} is already in the reading list")
+    title = a.title + (" (AI)" if a.ai else "")
+    new = wrap(f"[{title}]({link})", "- [ ] ")
+    if a.note:
+        new += wrap(a.note, "      - ")
+    lines = old.rstrip("\n").split("\n")
+    if a.section:
+        # Headings are lines without indentation that are not items.
+        headings = [i for i, z in enumerate(lines) if z.strip() and not z.startswith((" ", "- "))]
+        start = [i for i in headings if a.section.lower() in lines[i].lower()]
         if len(start) != 1:
-            ende(f"{len(start)} Abschnitte passen auf „{a.abschnitt}“")
-        stelle = next((i for i in koepfe if i > start[0]), len(zeilen))
-        while not zeilen[stelle - 1].strip():
-            stelle -= 1
+            fail(f"{len(start)} sections match \"{a.section}\"")
+        position = next((i for i in headings if i > start[0]), len(lines))
+        while not lines[position - 1].strip():
+            position -= 1
     else:
-        stelle = len(zeilen)
-    zeilen[stelle:stelle] = neu
-    liste.write_text("\n".join(zeilen) + "\n", encoding="utf-8")
-    print("eingetragen:", titel)
+        position = len(lines)
+    lines[position:position] = new
+    list_file.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("added:", title)
 
 
 def pdftotext(pdf):
     try:
-        lauf = subprocess.run(["pdftotext", "-enc", "UTF-8", str(pdf), "-"], capture_output=True)
+        result = subprocess.run(["pdftotext", "-enc", "UTF-8", str(pdf), "-"], capture_output=True)
     except FileNotFoundError:
-        ende("pdftotext fehlt (brew install poppler)")
-    return lauf.stdout.decode("utf-8", "replace") if lauf.returncode == 0 else ""
+        fail("pdftotext is missing (brew install poppler)")
+    return result.stdout.decode("utf-8", "replace") if result.returncode == 0 else ""
 
 
 def text(a):
-    inhalt = pdftotext(pdf_pfad(a.datei))
-    if not inhalt.strip():
-        ende("kein Text im PDF, vermutlich ein Scan")
-    print(inhalt)
+    content = pdftotext(pdf_path(a.file))
+    if not content.strip():
+        fail("no text in the PDF, probably a scan")
+    print(content)
 
 
-def zeichen(a):
-    zu_lang = False
-    for name in a.dateien:
-        datei = pathlib.Path(name)
-        n = len(datei.read_text(encoding="utf-8").strip())
-        grenze = GRENZEN.get(datei.stem[-2:])
-        schlecht = grenze is not None and n > grenze
-        zu_lang |= schlecht
-        print(f"{n:5d}{f' von {grenze}' if grenze else ''}  {'ZU LANG  ' if schlecht else ''}{datei.name}")
-    sys.exit(1 if zu_lang else 0)
+def count(a):
+    too_long = False
+    for name in a.files:
+        file = pathlib.Path(name)
+        n = len(file.read_text(encoding="utf-8").strip())
+        limit = LIMITS.get(file.stem[-2:])
+        bad = limit is not None and n > limit
+        too_long |= bad
+        print(f"{n:5d}{f' of {limit}' if limit else ''}  {'TOO LONG  ' if bad else ''}{file.name}")
+    sys.exit(1 if too_long else 0)
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    u = p.add_subparsers(dest="befehl", required=True)
-    u.add_parser("einrichten").set_defaults(f=einrichten)
-    q = u.add_parser("laden")
+    u = p.add_subparsers(dest="command", required=True)
+    u.add_parser("setup").set_defaults(f=setup)
+    q = u.add_parser("fetch")
     q.add_argument("url")
     q.add_argument("name")
-    q.set_defaults(f=laden)
-    q = u.add_parser("eintragen")
-    q.add_argument("datei")
-    q.add_argument("titel")
-    q.add_argument("--notiz")
-    q.add_argument("--abschnitt")
-    q.add_argument("--ki", action="store_true")
-    q.set_defaults(f=eintragen)
+    q.set_defaults(f=fetch)
+    q = u.add_parser("add")
+    q.add_argument("file")
+    q.add_argument("title")
+    q.add_argument("--note")
+    q.add_argument("--section")
+    q.add_argument("--ai", action="store_true")
+    q.set_defaults(f=add)
     q = u.add_parser("text")
-    q.add_argument("datei")
+    q.add_argument("file")
     q.set_defaults(f=text)
-    q = u.add_parser("zeichen")
-    q.add_argument("dateien", nargs="+")
-    q.set_defaults(f=zeichen)
+    q = u.add_parser("count")
+    q.add_argument("files", nargs="+")
+    q.set_defaults(f=count)
     a = p.parse_args()
     a.f(a)
 

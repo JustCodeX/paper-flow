@@ -1,14 +1,14 @@
 # paper-flow
 
-Vom Paper zu eigenen Notizen, für alle, die beim Lesen abschweifen: PDF holen, als Audio hören,
-Notizen machen, ins eigene Paper einordnen.
+From a paper to your own notes, for everyone whose mind wanders while reading: get the PDF, listen to it
+as audio, take notes, and place them in your own paper.
 
-Die Schritte 1, 2, 4 und 5 macht ein Skill für [Claude Code](https://claude.com/claude-code),
-das Audio macht [NotebookLM](https://notebooklm.google.com).
+A skill for [Claude Code](https://claude.com/claude-code) does steps 1, 2, 4 and 5, and
+[NotebookLM](https://notebooklm.google.com) makes the audio.
 
-## Einrichten
+## Setup
 
-Voraussetzungen: Claude Code, Python ab 3.9, `pdftotext` (`brew install poppler`), Google-Konto.
+Requirements: Claude Code, Python 3.9 or newer, `pdftotext` (`brew install poppler`), a Google account.
 
 ```sh
 git clone https://github.com/JustCodeX/paper-flow.git
@@ -16,31 +16,32 @@ mkdir -p ~/.claude/skills
 ln -s "$PWD/paper-flow/skills/paper-flow" ~/.claude/skills/paper-flow
 ```
 
-Dann im eigenen Projektordner `/paper-flow einrichten` aufrufen. Das legt `paper-flow.json`, die
-Leseliste und die Kontextdatei an. Die Kontextdatei beschreibt dein Vorhaben auf ein bis zwei Seiten.
+Then run `/paper-flow setup` in your own project folder. It creates `paper-flow.json`, the reading list and
+the context file. The context file describes your project on one or two pages.
 
-## Ablauf
+## Steps
 
-1. **Holen:** `/paper-flow https://arxiv.org/abs/2305.14251` lädt das PDF, benennt es
-   einheitlich und trägt es in die Leseliste ein.
-2. **Prompt:** Claude liest das ganze Paper und schreibt zwei Prompts dafür: A (bis 1.024 Zeichen)
-   und B (bis 420), falls A nicht ins Feld passt.
-3. **Hören (von Hand):** In NotebookLM ein Notebook anlegen, PDF und Kontextdatei als Quellen
-   hochladen. Unter „Studio“ die Audio-Zusammenfassung anpassen: Format „Detaillierte Analyse“,
-   Sprache wählen, Prompt A einfügen, erstellen.
-4. **Notizen:** Beim Hören mitdiktieren oder tippen, Claude trägt sie unverändert in die Liste ein.
-5. **Einordnen:** Claude ordnet die Notizen den Abschnitten deines Papers zu und nennt offene Punkte.
+1. **Fetch:** `/paper-flow https://arxiv.org/abs/2305.14251` downloads the PDF, gives it a consistent
+   name and adds it to the reading list.
+2. **Prompt:** Claude reads the whole paper and writes two prompts for it: A (up to 1,024 characters)
+   and B (up to 420), in case A does not fit the field.
+3. **Listen (by hand):** Create a notebook in NotebookLM and upload the PDF and the context file as
+   sources. Under "Studio", customise the audio overview: format "Deep Dive", choose the language,
+   paste prompt A, generate.
+4. **Notes:** Dictate or type while listening. Claude adds the notes to the list unchanged.
+5. **Map:** Claude assigns the notes to the sections of your paper and names open points.
 
-## Gut zu wissen
+## Good to know
 
-- Google benennt NotebookLM gerade in „Gemini Notebook“ um, Menüs können abweichen. Die Länge
-  lässt sich laut Google-Hilfe nur bei englischen Audios wählen (Stand Dezember 2026).
-- Die Audios sind KI-generiert und können Fehler enthalten. Vor dem Zitieren im Paper nachsehen.
-- Alles Hochgeladene liegt bei Google: keine vertraulichen Daten in die Kontextdatei.
+- Google is renaming NotebookLM to "Gemini Notebook", so menus may differ. According to Google's help
+  pages, the length can only be chosen for English audio (as of December 2026).
+- The audio is AI-generated and can contain mistakes. Check the paper before you cite it.
+- Everything you upload is stored by Google: no confidential data in the context file.
+- Claude answers in your language, and the audio prompts can be in any language NotebookLM supports.
 
-Zum Schreiben danach passt [schreibstil](https://github.com/JustCodeX/schreibstil): Es prüft Texte gegen
-deinen eigenen Ton.
+For writing afterwards, see [schreibstil](https://github.com/JustCodeX/schreibstil): it checks texts against
+your own tone.
 
-## Lizenz
+## License
 
 [MIT](LICENSE)
